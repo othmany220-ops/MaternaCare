@@ -1,18 +1,11 @@
-# Materna Care — Android APK
+# Mama Care — Android 1.1.0
 
-مشروع Android مستقل يحتوي على النسخة السابقة من Materna Care PRO داخل WebView محلي، وليس رابط موقع. لا يحتاج إلى الإنترنت أثناء التشغيل ولا يطلب صلاحية الإنترنت. جميع ملفات الواجهة وشعار الجامعة مضمّنة. يحفظ بيانات التدريب في تخزين WebView الخاص بالتطبيق. تصدير JSON وCSV عبر نافذة حفظ Android، والطباعة عبر نظام Android.
+Educational maternal-care Android application with an offline WebView, Arabic (RTL) and English (LTR), pink theme and the supplied university logo. Use fictional data only. Not a clinically validated partogram or a substitute for medical care.
 
-## البناء من GitHub
-1. فك ZIP. أنشئ مستودع GitHub جديدًا (Private ممكن). ارفع **محتويات** المجلد إلى جذر المستودع، بما في ذلك `.github/workflows/build-apk.yml`؛ لا ترفع ZIP نفسه. إن لم يرفع المتصفح المجلد المخفي، أنشئ الملف بنفس المسار باستخدام Add file → Create new file وانسخ محتواه من الحزمة.
-2. افتح Actions → Build Materna Care APK → Run workflow → Run workflow. يمكن أن يبدأ تلقائياً عند push إلى main.
-3. افتح التشغيل الناجح، وفي Artifacts نزّل MaternaCare-APK، ثم فك الضغط وثبّت MaternaCare.apk. راجع SHA256SUMS.txt للتحقق من الملف.
-4. يسمح Android بتثبيت التطبيقات من خارج المتجر عند منح إذن التثبيت للمصدر الذي تستخدمه.
+## Build
+Push the project files to the `main` branch of a GitHub repository. The workflow `.github/workflows/build-apk.yml` can also be started manually from Actions. Download `MamaCare-APK` from the successful run's Artifacts and extract `MamaCare.apk`. This is a debug-signed build; updates require the same signing key as the installed version. Export a JSON backup before uninstalling or replacing any build.
 
-## بناء محلي
-Android SDK 35 وBuild Tools 35.0.0 وJDK 17 وGradle 8.9. افتح المشروع في Android Studio أو شغّل `gradle :app:assembleDebug`. الملف في `app/build/outputs/apk/debug/app-debug.apk`. لا تتضمن الحزمة Gradle Wrapper؛ يستخدم GitHub نسخة Gradle المحددة في workflow.
+The package identifier and local storage key are unchanged. Language preference is saved on-device. Switching languages reloads the interface; unsaved form inputs are discarded after confirmation. User-entered text is not translated. The supplied university emblem retains its original colors.
 
-## حدود الإصدار
-- لم يُنفذ بناء Android هنا لعدم توفر SDK أو اتصال تنزيل، لذلك APK نفسه غير مرفق. الاختبارات المحلية تقتصر على التحقق من الملفات وصياغة JavaScript وإعدادات البناء.
-- توقيع Debug للتجربة فقط. كل بيئة CI قد تولّد مفتاحًا مختلفًا؛ التحديث فوق APK سابق قد يتطلب مفتاحًا ثابتًا أو حذف النسخة القديمة بعد تصدير نسخة احتياطية. للنشر الرسمي استعمل مفتاح إصدار خاص محفوظ بأمان.
-- التطبيق تعليمي فقط. لا تستخدم بيانات مرضى حقيقيين، ولا تعتمد على التنبيهات لاتخاذ قرارات سريرية. لا توجد حسابات أو مزامنة سحابية أو إشعارات خلفية. البيانات المحلية ليست قاعدة بيانات سريرية مشفرة، وتحذف عند إزالة التطبيق أو مسح بياناته. استأذن الجامعة قبل نشر شعارها.
-- الحد الأدنى Android 8.0؛ يجب تحديث Android System WebView. لم يختبر على جهاز فعلي.
+## Local validation
+JavaScript syntax checked with Node.js. Chromium tests with simulated local storage and native reload bridge covered Arabic/English layout, creation of a demo case, data preservation across language reload, new readings, partogram labels, pregnancy calculator and trimester navigation. The Android build and installation have not been tested here.

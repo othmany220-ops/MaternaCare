@@ -23,11 +23,13 @@ public class MainActivity extends Activity {
     private static final Map<String,String> FILES=new HashMap<>();
     static { FILES.put("/index.html","text/html");FILES.put("/app.js","application/javascript");FILES.put("/style.css","text/css");FILES.put("/university.jpg","image/jpeg");FILES.put("/icon.png","image/png");FILES.put("/icon-192.png","image/png"); }
     private WebView web;
+    private volatile String locale="ar";
+    private String tr(String ar,String en){return "en".equals(locale)?en:ar;}
     private ValueCallback<Uri[]> picker;
     private byte[] pending;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        FrameLayout root=new FrameLayout(this); root.setBackgroundColor(Color.rgb(14,98,102));
+        FrameLayout root=new FrameLayout(this); root.setBackgroundColor(Color.rgb(165,46,104));
         web=new WebView(this); web.setBackgroundColor(Color.WHITE);
         root.addView(web,new FrameLayout.LayoutParams(-1,-1)); setContentView(root);
         if(Build.VERSION.SDK_INT>=35){
@@ -48,7 +50,7 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
                 if(picker!=null){picker.onReceiveValue(null);picker=null;}
                 picker=cb; Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain","application/octet-stream"});
-                try{startActivityForResult(i,PICK);}catch(Exception e){picker=null;cb.onReceiveValue(null);toast("تعذر فتح مدير الملفات");}return true;
+                try{startActivityForResult(i,PICK);}catch(Exception e){picker=null;cb.onReceiveValue(null);toast(tr("تعذر فتح مدير الملفات","Unable to open file manager"));}return true;
             }
         });
         web.loadUrl(HOME);
@@ -57,17 +59,19 @@ public class MainActivity extends Activity {
     private WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
     private void toast(String t){Toast.makeText(this,t,Toast.LENGTH_SHORT).show();}
     private class NativeBridge {
+        @JavascriptInterface public void setLocale(String lang){locale="en".equals(lang)?"en":"ar";}
+        @JavascriptInterface public void reloadApp(){runOnUiThread(()->web.reload());}
         @JavascriptInterface public void save(String name,String text,String mime){
             if(name==null||text==null||mime==null||text.length()>5000000||!name.matches("[a-zA-Z0-9_.-]{1,120}")||!(mime.startsWith("text/csv")||mime.equals("application/json")))return;
-            runOnUiThread(()->{if(pending!=null){toast("أكمل عملية الحفظ السابقة");return;}pending=text.getBytes(StandardCharsets.UTF_8);Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime.startsWith("text/csv")?"text/csv":"application/json");i.putExtra(Intent.EXTRA_TITLE,name);try{startActivityForResult(i,SAVE);}catch(Exception e){pending=null;toast("تعذر فتح نافذة الحفظ");}});
+            runOnUiThread(()->{if(pending!=null){toast(tr("أكمل عملية الحفظ السابقة","Finish the previous save first"));return;}pending=text.getBytes(StandardCharsets.UTF_8);Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime.startsWith("text/csv")?"text/csv":"application/json");i.putExtra(Intent.EXTRA_TITLE,name);try{startActivityForResult(i,SAVE);}catch(Exception e){pending=null;toast(tr("تعذر فتح نافذة الحفظ","Unable to open save dialog"));}});
         }
-        @JavascriptInterface public void printReport(){runOnUiThread(()->{try{PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("Materna Care - Partogram",web.createPrintDocumentAdapter("Materna Care - Partogram"),null);}catch(Exception e){toast("تعذرت الطباعة");}});}
+        @JavascriptInterface public void printReport(){runOnUiThread(()->{try{PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("Mama Care - Partogram",web.createPrintDocumentAdapter("Mama Care - Partogram"),null);}catch(Exception e){toast(tr("تعذرت الطباعة","Printing failed"));}});}
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data); Uri uri=data==null?null:data.getData();
         if(request==PICK){if(picker!=null){ValueCallback<Uri[]> cb=picker;picker=null;cb.onReceiveValue(result==RESULT_OK&&uri!=null?new Uri[]{uri}:null);}return;}
-        if(request==SAVE){byte[] bytes=pending;pending=null;if(result==RESULT_OK&&uri!=null&&bytes!=null){try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(bytes);toast("تم حفظ الملف");}catch(Exception e){toast("تعذر حفظ الملف");}}}
+        if(request==SAVE){byte[] bytes=pending;pending=null;if(result==RESULT_OK&&uri!=null&&bytes!=null){try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(bytes);toast(tr("تم حفظ الملف","File saved"));}catch(Exception e){toast(tr("تعذر حفظ الملف","Unable to save file"));}}}
     }
-    @Override public void onBackPressed(){web.evaluateJavascript("(function(){if(!document.getElementById('splash').hidden){document.getElementById('splash').hidden=true;return true;}if(activePage!=='home'){go('home');return true;}return false;})()",r->{if(!"true".equals(r))new AlertDialog.Builder(this).setMessage("إغلاق التطبيق؟").setPositiveButton("إغلاق",(d,w)->finish()).setNegativeButton("إلغاء",null).show();});}
+    @Override public void onBackPressed(){web.evaluateJavascript("(function(){if(!document.getElementById('splash').hidden){document.getElementById('splash').hidden=true;return true;}if(activePage!=='home'){go('home');return true;}return false;})()",r->{if(!"true".equals(r))new AlertDialog.Builder(this).setMessage(tr("إغلاق التطبيق؟","Close app?")).setPositiveButton(tr("إغلاق","Close"),(d,w)->finish()).setNegativeButton(tr("إلغاء","Cancel"),null).show();});}
     @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("MaternaAndroid");web.destroy();}super.onDestroy();}
 }
